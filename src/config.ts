@@ -1,0 +1,25 @@
+const envConfig: {
+  GOOGLE_CLIENT_ID: string;
+  CLIENT_SECRET: string;
+  REDIRECT_URIS: string;
+  MAPBOX_TOKEN: string;
+  API_ENDPOINT: string;
+  FIREBASE_API_KEY: string;
+  FIREBASE_AUTH_DOMAIN: string;
+  FIREBASE_STORAGE_BUCKET: string;
+  FIREBASE_APP_ID: string;
+  FIREBASE_PROJECT_ID: string;
+} = {
+  API_ENDPOINT: import.meta.env.VITE_API_ENDPOINT,
+  MAPBOX_TOKEN: import.meta.env.VITE_MAPBOX_TOKEN,
+  CLIENT_SECRET: import.meta.env.VITE_CLIENT_SECRET,
+  REDIRECT_URIS: import.meta.env.VITE_REDIRECT_URIS,
+  FIREBASE_APP_ID: import.meta.env.VITE_FIREBASE_APP_ID,
+  GOOGLE_CLIENT_ID: import.meta.env.VITE_GOOGLE_CLIENT_ID,
+  FIREBASE_API_KEY: import.meta.env.VITE_API_KEY,
+  FIREBASE_PROJECT_ID: import.meta.env.VITE_FIREBASE_PROJECT_ID,
+  FIREBASE_AUTH_DOMAIN: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN,
+  FIREBASE_STORAGE_BUCKET: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET,
+};
+
+export default envConfig;

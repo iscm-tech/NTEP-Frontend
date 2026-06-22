@@ -1,4 +1,6 @@
+import { AxiosResponse } from "axios";
 import http from "../../../utils/http";
+import { GetBuildingListResType } from "@/schemas/layers/buidlings.schema";
 
 class BuildingService {
   endpoint: string;
@@ -7,13 +9,15 @@ class BuildingService {
     this.endpoint = "/buildings";
   }
 
-  getAllBuildings(scenario_id: number) {
+  getAllBuildings(
+    scenario_id: number,
+  ): Promise<AxiosResponse<GetBuildingListResType>> {
     return http.get(`${this.endpoint}/${scenario_id}`);
   }
 
-  getBuildingInformation(scenario_id: number, landuse_id: number) {
+  getBuildingInformation(scenario_id: number, building: number) {
     return http.get(
-      `${this.endpoint}/information/${scenario_id}?id=${landuse_id}`
+      `${this.endpoint}/information/${scenario_id}?id=${building}`,
     );
   }
 }

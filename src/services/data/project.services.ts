@@ -1,13 +1,15 @@
+import { AxiosResponse } from "axios";
 import http from "../../utils/http";
+import { GetProjectListResType } from "@/schemas/project.schema";
 
 class ProjectService {
   endpoint: string;
 
   constructor() {
-    this.endpoint = "/project";
+    this.endpoint = "/projects";
   }
 
-  getAllProject() {
+  getAllProjects(): Promise<AxiosResponse<GetProjectListResType>> {
     return http.get(this.endpoint);
   }
 

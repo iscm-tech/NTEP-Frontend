@@ -1,14 +1,26 @@
 import "./InfoTable.css";
 
-const InfoTable = ({ infoList, name, cx, cy, maxWidth, maxHeight }) => {
+const InfoTable = ({
+  infoList,
+  name,
+  cx,
+  cy,
+  maxWidth,
+  maxHeight,
+}: {
+  infoList: { title: string; content: string }[];
+  name?: string;
+  cx: { position: string; value: string };
+  cy: { position: string; value: string };
+  maxWidth?: string;
+  maxHeight?: string;
+}) => {
   return (
     <div
       className="info-table__container"
       style={{ [cx.position]: cx.value, [cy.position]: cy.value }}
-      maxwidth={maxWidth && maxWidth}
-      maxheight={maxHeight && maxHeight}
     >
-      <header>{name}</header>
+      {/* <header>{name}</header> */}
       <section className="info-table__body">
         {infoList.map((info) => (
           <div className="info-table__row" key={info.title}>

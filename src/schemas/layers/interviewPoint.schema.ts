@@ -19,8 +19,16 @@ export type InterviewPointFeatureCollectionType = z.ZodType<
   typeof InterviewPointFeatureCollectionSchema
 >;
 
+export const GetInterviewPointListResSchema = z.object({
+  data: InterviewPointFeatureCollectionSchema,
+  message: z.string(),
+});
+export type GetInterviewPointListResType = z.TypeOf<
+  typeof GetInterviewPointListResSchema
+>;
+
 export const CreateInterviewPointBodySchema = FeatureSchema(
-  PointGeometry
+  PointGeometry,
 ).extend({
   properties: z.object({ gallery: z.array(z.string()).nullable().optional() }),
 });
@@ -29,7 +37,7 @@ export type CreateInterviewPointBodyType = z.TypeOf<
 >;
 
 export const CreateInterviewPointCollectionBodySchema = FeatureCollectionSchema(
-  CreateInterviewPointBodySchema
+  CreateInterviewPointBodySchema,
 );
 export type CreateInterviewPointCollectionBodyType = z.TypeOf<
   typeof CreateInterviewPointCollectionBodySchema

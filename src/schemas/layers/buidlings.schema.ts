@@ -8,7 +8,7 @@ import {
 } from "../geojson.schema";
 
 export const BuildingSchema = FeatureSchema(
-  MultiPolygonGeometry.or(PolygonGeometry)
+  MultiPolygonGeometry.or(PolygonGeometry),
 ).extend({
   properties: BaseProperties.extend({
     function: z.string(),
@@ -19,12 +19,16 @@ export type BuidlingsType = z.TypeOf<typeof BuildingSchema>;
 
 export const BuildingsCollectionSchema =
   FeatureCollectionSchema(BuildingSchema);
-export type BuildingCollectionType = z.ZodType<
-  typeof BuildingsCollectionSchema
->;
+export type BuildingCollectionType = z.infer<typeof BuildingsCollectionSchema>;
+
+export const GetBuildingListResSchema = z.object({
+  data: BuildingsCollectionSchema,
+  message: z.string(),
+});
+export type GetBuildingListResType = z.TypeOf<typeof GetBuildingListResSchema>;
 
 export const CreateBuildingBodySchema = FeatureSchema(
-  PolygonGeometry.or(MultiPolygonGeometry)
+  PolygonGeometry.or(MultiPolygonGeometry),
 ).extend({
   properties: z.object({
     function: z.string(),
@@ -34,7 +38,7 @@ export const CreateBuildingBodySchema = FeatureSchema(
 export type CreateBuildingBodyType = z.TypeOf<typeof CreateBuildingBodySchema>;
 
 export const CreateBuildingsCollectionBodySchema = FeatureCollectionSchema(
-  CreateBuildingBodySchema
+  CreateBuildingBodySchema,
 );
 export type CreateBuildingsCollectionBodyType = z.TypeOf<
   typeof CreateBuildingsCollectionBodySchema

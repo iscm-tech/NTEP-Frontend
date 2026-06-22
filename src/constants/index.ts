@@ -1,10 +1,11 @@
-export const viewModeArr = ["Overview", "Project", "Interact"];
+export const viewModeArr = ["Overview", "Project", "Interact", "Edit"] as const;
+export type viewModeType = (typeof viewModeArr)[number];
 
 export const viewModeCons = {
   overview: 0,
   project: 1,
   interact: 2,
-  edit: "edit",
+  edit: 3,
 };
 
 export const viewModeIndexDefault = viewModeCons.interact;
@@ -76,3 +77,4 @@ export const interactMode = {
   buildinguse: "buildinguse",
   activities: "activities",
 };
+export type interactModeType = (typeof interactMode)[keyof typeof interactMode];

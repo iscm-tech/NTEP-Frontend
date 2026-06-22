@@ -1,6 +1,5 @@
 #fly {
-  padding: 8px 30px;
-  border-radius: 8px;
+  border-radius: 8px 0 0 8px;
   font-size: 25px;
   font-weight: 600;
   line-height: 120%;
@@ -9,6 +8,8 @@
   cursor: pointer;
   box-shadow: 0 0 6px 0 #fff;
   transition: box-shadow 0.2s ease;
+  background-color: transparent;
+  border: 1px solid #fff;
 }
 
 #fly:hover {

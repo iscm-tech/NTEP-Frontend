@@ -8,7 +8,7 @@ import {
 } from "../geojson.schema";
 
 export const LanduseSchema = FeatureSchema(
-  PolygonGeometry.or(MultiPolygonGeometry)
+  PolygonGeometry.or(MultiPolygonGeometry),
 ).extend({
   properties: BaseProperties.extend({
     function: z.string(),
@@ -22,8 +22,14 @@ export type LandusesFeatureCollectionType = z.TypeOf<
   typeof LandusesFeatureCollectionSchema
 >;
 
+export const GetLandusesListResSchema = z.object({
+  data: LandusesFeatureCollectionSchema,
+  message: z.string(),
+});
+export type GetLandusesListResType = z.TypeOf<typeof GetLandusesListResSchema>;
+
 export const CreateLanduseBodySchema = FeatureSchema(
-  PolygonGeometry.or(MultiPolygonGeometry)
+  PolygonGeometry.or(MultiPolygonGeometry),
 ).extend({
   properties: z.object({
     function: z.string(),
@@ -32,7 +38,7 @@ export const CreateLanduseBodySchema = FeatureSchema(
 export type CreateLanduseBodyType = z.TypeOf<typeof CreateLanduseBodySchema>;
 
 export const CreateLanduseCollectionBodySchema = FeatureCollectionSchema(
-  CreateLanduseBodySchema
+  CreateLanduseBodySchema,
 );
 export type CreateLanduseCollectionBodyType = z.TypeOf<
   typeof CreateLanduseCollectionBodySchema

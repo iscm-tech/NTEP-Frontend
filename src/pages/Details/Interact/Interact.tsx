@@ -1,19 +1,26 @@
-import { useEffect, useState, useContext, createContext } from "react";
+import {
+  useEffect,
+  useState,
+  useContext,
+  createContext,
+  useLayoutEffect,
+} from "react";
 import { useNavigate } from "react-router-dom";
 import { useMap } from "react-map-gl";
-import LZString from "lz-string";
 // Utils
 import "@mapbox/mapbox-gl-draw/dist/mapbox-gl-draw.css";
 import "./Interact.css";
-import firebaseAuth from "../../../services/firebase/firebaseAuth";
-import { fitAreaUtls } from "../../../utils/fitAreaUtls";
-import { onAuthStateChanged } from "firebase/auth";
-import { getDownloadUrl, listChilds } from "../../../services/firebaseStorage";
 
 // Assets
 import categories from "../../../assets/images/categories.json";
-import { interactMode, viewModeCons, SourceID } from "../../../constants";
-import { SiteDataContext } from "../../SiteSelection/SiteSelection";
+import {
+  interactMode,
+  viewModeCons,
+  SourceID,
+  interactModeType,
+  viewModeArr,
+} from "../../../constants";
+import { SiteChosenContext } from "../../SiteSelection/SiteSelection";
 import { EditModeData, ViewModeContext } from "../Details";
 
 // Components"
@@ -23,6 +30,7 @@ import Landuse from "./Landuse/Landuse";
 import Buildinguse from "./Buildinguse/Buildinguse";
 import Activities from "./Activities/Activities";
 import Interview from "./Interview/Interview";
+
 import {
   Select,
   SelectContent,
@@ -31,84 +39,55 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { fitAreaUtls } from "@/utils/fitAreaUtls";
+import { ScenarioSchema } from "@/schemas/scenarios.schema";
+import { UserAccountSchema, UserAccountType } from "@/schemas/user.schema";
+import { useToast } from "@/hooks/use-toast";
 
-export const InteractModeContext = createContext(null);
+export const InteractModeContext = createContext<{
+  interactMode: interactModeType;
+}>({ interactMode: interactMode.landuse });
 
-const Interact = ({ siteIndex }) => {
+const Interact = () => {
   const { listScenarios, scenarioChosen, setScenarioChosen } =
     useContext(EditModeData);
-  const { siteSelectionData, setProjectData } = useContext(SiteDataContext);
+  const { siteChosen, setSiteChosen } = useContext(SiteChosenContext);
   const { viewMode, setViewMode } = useContext(ViewModeContext);
 
   const navigator = useNavigate();
 
   const { map } = useMap();
+  const { toast } = useToast();
 
-  const [user, setUser] = useState(null);
+  const [user, setUser] = useState<UserAccountType | null>(null);
   const [isLoading, setIsLoading] = useState(false);
-  const [filterMode, setFilterMode] = useState(interactMode.landuse);
+  const [filterMode, setFilterMode] = useState<interactModeType>(
+    interactMode.buildinguse,
+  );
 
   // Handle Fitbounds to the selected area
-  const fitArea = () => {
-    if (viewMode === viewModeCons.edit) {
-      fitAreaUtls(siteSelectionData.features[siteIndex].geometry, map, {
-        padding: {
-          top: 20,
-          bottom: 20,
-          left: 300,
-          right: parseInt(window.screenX / 4) + 100,
-        },
-        duration: 400,
-      });
-    } else if (filterMode !== interactMode.interview)
-      fitAreaUtls(siteSelectionData.features[siteIndex]?.geometry, map, {
-        padding: { top: 60, bottom: 60, left: 60, right: 60 },
-        duration: 400,
-      });
-    else
-      fitAreaUtls(siteSelectionData.features[siteIndex].geometry, map, {
-        padding: { top: 60, bottom: 60, left: 600, right: 50 },
-        duration: 400,
-      });
-  };
-
-  async function getScenarioGeoJSON(scenario) {
-    setIsLoading(true);
-    console.log(scenario, "vlz");
-    if (scenario) {
-      let scenarioData = {};
-      const items = await listChilds(scenario);
-      for (let item of items) {
-        const name = item.name.split(".json")[0];
-        const downloadURL = await getDownloadUrl(item);
-        const res = await fetch(downloadURL);
-        const data = await res.json();
-        scenarioData[name] = data;
-      }
-
-      setProjectData((prev) => ({ ...prev, ...scenarioData }));
-      map
-        .getSource(SourceID[filterMode])
-        .setData(scenarioData[filterMode][siteIndex]);
-    } else {
-      let baseData = JSON.parse(
-        LZString.decompress(sessionStorage.getItem("geojson_source"))
-      );
-      setProjectData(baseData);
-      map
-        .getSource(SourceID[filterMode])
-        ?.setData(baseData[filterMode][siteIndex]);
-    }
-
-    setIsLoading(false);
-  }
-
-  useEffect(() => {
-    console.log(scenarioChosen, "scenario chosen");
-
-    if (typeof scenarioChosen === "string") getScenarioGeoJSON();
-    else getScenarioGeoJSON(scenarioChosen);
-  }, [scenarioChosen]);
+  // const fitArea = () => {
+  //   if (viewMode === viewModeCons.edit) {
+  //     fitAreaUtls(siteChosen.geometry, map, {
+  //       padding: {
+  //         top: 20,
+  //         bottom: 20,
+  //         left: 300,
+  //         right: parseInt(window.screenX / 4) + 100,
+  //       },
+  //       duration: 400,
+  //     });
+  //   } else if (filterMode !== interactMode.interview)
+  //     fitAreaUtls(siteSelectionData.features[siteIndex]?.geometry, map, {
+  //       padding: { top: 60, bottom: 60, left: 60, right: 60 },
+  //       duration: 400,
+  //     });
+  //   else
+  //     fitAreaUtls(siteSelectionData.features[siteIndex].geometry, map, {
+  //       padding: { top: 60, bottom: 60, left: 600, right: 50 },
+  //       duration: 400,
+  //     });
+  // };
 
   // useEffect(() => {
   //   if (!map.hasControl(draw)) {
@@ -118,18 +97,24 @@ const Interact = ({ siteIndex }) => {
   //   }
   // }, [viewMode]);
 
-  useEffect(() => {
-    onAuthStateChanged(firebaseAuth.auth, (user) => {
-      if (user) {
-        setUser(firebaseAuth.auth.currentUser);
-      }
-    });
+  useLayoutEffect(() => {
+    const auth = localStorage.getItem("authentication");
+
+    if (!auth) return;
+
+    const parse = UserAccountSchema.safeParse(JSON.parse(auth));
+
+    if (!parse.success) {
+      localStorage.removeItem("authentication");
+      return;
+    }
+
+    setUser(parse.data);
   }, []);
 
-  // Handle Fit Bounds When Change Site State (siteIndex, viewMode state)
   useEffect(() => {
-    if (siteIndex && siteSelectionData) fitArea();
-  }, [siteIndex, filterMode, siteSelectionData, viewMode]);
+    if (setScenarioChosen && listScenarios) setScenarioChosen(listScenarios[0]);
+  }, [siteChosen, listScenarios]);
 
   return (
     <>
@@ -173,13 +158,15 @@ const Interact = ({ siteIndex }) => {
           </div>
         </div>
 
-        {!(viewMode === viewModeCons.edit) && (
+        {!(viewMode === viewModeArr[viewModeCons.edit]) && listScenarios && (
           <div className="mt-4 ml-2">
             <Select
+              value={String(scenarioChosen?.id)}
               onValueChange={(val) => {
-                val === "base"
-                  ? setScenarioChosen("Base")
-                  : setScenarioChosen(val);
+                listScenarios.forEach((scenario) => {
+                  if (scenario.id === Number(val) && setScenarioChosen)
+                    setScenarioChosen(scenario);
+                });
               }}
             >
               <SelectTrigger className="w-[180px]">
@@ -190,17 +177,14 @@ const Interact = ({ siteIndex }) => {
               </SelectTrigger>
               <SelectContent className="max-h-[250px]">
                 <SelectGroup>
-                  <SelectItem className="cursor-pointer" value="base">
-                    Base
-                  </SelectItem>
                   {listScenarios &&
                     listScenarios.map((scenario) => (
                       <SelectItem
-                        key={scenario.parent}
+                        key={scenario.id + "-" + scenario.id_site}
                         className="cursor-pointer"
-                        value={scenario.parent}
+                        value={String(scenario.id)}
                       >
-                        {scenario.parent.name}
+                        {scenario.name}
                       </SelectItem>
                     ))}
                 </SelectGroup>
@@ -211,24 +195,18 @@ const Interact = ({ siteIndex }) => {
       </div>
 
       <InteractModeContext.Provider value={{ interactMode: filterMode }}>
-        {filterMode === interactMode.landuse && siteIndex && (
-          <Landuse site={siteIndex} />
+        {filterMode === interactMode.landuse && siteChosen && <Landuse />}
+
+        {filterMode === interactMode.buildinguse && siteChosen && (
+          <Buildinguse />
         )}
 
-        {filterMode === interactMode.buildinguse && siteIndex && (
-          <Buildinguse site={siteIndex} />
-        )}
+        {filterMode === interactMode.activities && siteChosen && <Activities />}
 
-        {filterMode === interactMode.activities && siteIndex && (
-          <Activities site={siteIndex} />
-        )}
-
-        {filterMode === interactMode.interview && siteIndex && (
-          <Interview site={siteIndex} />
-        )}
+        {filterMode === interactMode.interview && siteChosen && <Interview />}
       </InteractModeContext.Provider>
 
-      {viewMode !== viewModeCons.edit && (
+      {viewMode !== viewModeArr[viewModeCons.edit] && (
         <div className="fixed top-6 right-6 flex flex-row-reverse">
           <SpeedDialCustom
             direction="down"
@@ -238,13 +216,14 @@ const Interact = ({ siteIndex }) => {
                 size={30}
                 color="black"
                 isAnimateOnHover={true}
+                style={{}}
               />
             }
             actions={
               user
                 ? [
                     {
-                      name: user.email,
+                      name: user.account.displayName,
                       icon: <i className="fa-solid fa-user"></i>,
                       action: () => {},
                     },
@@ -252,21 +231,22 @@ const Interact = ({ siteIndex }) => {
                       name: "Edit Mode",
                       icon: <i className="fa-solid fa-pen-ruler"></i>,
                       action: () => {
-                        setViewMode(viewModeCons.edit);
+                        if (setViewMode)
+                          setViewMode(viewModeArr[viewModeCons.edit]);
                       },
                     },
-                    {
-                      name: "Log out",
-                      icon: (
-                        <i className="text-white fa-solid fa-person-walking-dashed-line-arrow-right"></i>
-                      ),
-                      action: () => {
-                        firebaseAuth.signOut().then(() => {
-                          window.location.reload();
-                        });
-                      },
-                      bg: "#ce2027",
-                    },
+                    // {
+                    //   name: "Log out",
+                    //   icon: (
+                    //     <i className="text-white fa-solid fa-person-walking-dashed-line-arrow-right"></i>
+                    //   ),
+                    //   action: () => {
+                    //     // firebaseAuth.signOut().then(() => {
+                    //     //   window.location.reload();
+                    //     // });
+                    //   },
+                    //   bg: "#ce2027",
+                    // },
                   ]
                 : [
                     {

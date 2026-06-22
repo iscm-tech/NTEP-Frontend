@@ -2,11 +2,15 @@ import { createContext, useEffect, useState } from "react";
 import { Layer, MapRef, Source, useMap } from "react-map-gl";
 import { Outlet, useNavigate, useParams } from "react-router-dom";
 import $ from "jquery";
+import { useQuery } from "@tanstack/react-query";
+import { AxiosError } from "axios";
 import mapboxgl from "mapbox-gl";
+import { toast } from "@/hooks/use-toast";
+
 import "./SiteSelection.css";
 import loadcat from "../../assets/images/loadcat.gif";
-import { SiteCollectionType, SiteType } from "@/schemas/site.schema";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+
+import { SiteType } from "@/schemas/site.schema";
 
 import SiteServices from "../../services/data/site.services";
 
@@ -79,45 +83,52 @@ const SitePolygon = ({
   );
 };
 
+// Context
 export const SiteChosenContext = createContext<{
   siteChosen: SiteType | null;
-  setSiteChosen: React.Dispatch<React.SetStateAction<SiteType | null>> | null;
+  setSiteChosen: React.Dispatch<React.SetStateAction<SiteType | null>>;
 }>({
   siteChosen: null,
-  setSiteChosen: null,
-});
-export const SiteDataContext = createContext<{
-  siteSelectionData: SiteCollectionType | null;
-}>({
-  siteSelectionData: null,
+  setSiteChosen: () => {},
 });
 
 const SiteSelection = () => {
-  const params = useParams();
-  const queryClient = useQueryClient();
   const { map } = useMap();
+  const { project } = useParams();
 
   // this is represents the selected area index
   const [siteChosen, setSiteChosen] = useState<SiteType | null>(null);
-  const [projectData, setProjectData] = useState(
-    sessionStorage.getItem("geojson_source")
-  );
   const [loading, setLoading] = useState(false);
 
-  useEffect(() => {
-    if (!loading && projectData && Object.keys(projectData).length > 0)
-      handleLoadSite();
-  }, [params.area, projectData]);
-
-  const siteCollection = useQuery({
+  const { data: siteCollection } = useQuery({
     queryKey: ["site collection"],
     queryFn: async () => {
-      const {
-        data: { sites, bbox },
-        message,
-      } = await SiteServices.getSiteCollection(1);
+      setLoading(true);
+      try {
+        if (Number.isNaN(project)) throw new Error("Invalid select project");
 
-      return { sites, bbox };
+        const {
+          data: { sites, bbox },
+          message,
+        } = (await SiteServices.getSiteCollection(Number(project))).data;
+
+        setLoading(false);
+
+        toast({
+          title: message,
+          duration: 2500,
+        });
+
+        return { sites, bbox };
+      } catch (error) {
+        const e = error as AxiosError<{ message: string }>;
+
+        toast({
+          title: e.response?.data.message ?? "Error",
+          duration: 2500,
+          variant: "destructive",
+        });
+      }
     },
   });
 
@@ -131,24 +142,26 @@ const SiteSelection = () => {
 
   // Handling to display all areas in a viewport
   const handleLoadSite = () => {
-    if (siteCollection.data) {
-      var bounds = new mapboxgl.LngLatBounds(siteCollection.data.bbox);
+    if (siteCollection) {
+      var bounds = new mapboxgl.LngLatBounds(siteCollection.bbox);
 
       if (map)
         map.fitBounds(bounds, {
-          padding: { top: 20, bottom: 20, left: 20, right: 20 },
+          padding: { top: 20, bottom: 20 },
           duration: 3000,
         });
     }
   };
 
-  // let counter = 0;
+  useEffect(() => {
+    if (!loading) handleLoadSite();
+  }, [siteCollection]);
 
   return (
     <>
-      {map && !loading && siteCollection.data?.sites && (
+      {map && !loading && siteCollection?.sites && (
         <>
-          {siteCollection.data?.sites.features.map((feature, index) => (
+          {siteCollection?.sites.features.map((feature, index) => (
             <SitePolygon
               key={feature.properties.id}
               feature={feature}
@@ -158,16 +171,10 @@ const SiteSelection = () => {
             />
           ))}
 
-          <SiteDataContext.Provider
-            value={{
-              siteSelectionData: siteCollection.data.sites,
-            }}
-          >
-            <SiteChosenContext.Provider value={{ siteChosen, setSiteChosen }}>
-              {/* Children Component will be mounted here, and childrent component has siteChosenIndex as a prop */}
-              <Outlet />
-            </SiteChosenContext.Provider>
-          </SiteDataContext.Provider>
+          <SiteChosenContext.Provider value={{ siteChosen, setSiteChosen }}>
+            {/* Children Component will be mounted here, and childrent component has siteChosenIndex as a prop */}
+            <Outlet />
+          </SiteChosenContext.Provider>
         </>
       )}
 

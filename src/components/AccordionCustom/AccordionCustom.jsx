@@ -38,7 +38,7 @@ const AccordionStyled = styled(Accordion)`
 const AccordionCustom = ({
   children,
   summary,
-  detailStyles,
+  detailStyles = {},
   defaultExpanded = true,
   className = "",
 }) => {

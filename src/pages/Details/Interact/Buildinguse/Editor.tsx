@@ -1,51 +1,7 @@
-import { useState, useEffect, useRef, useContext } from "react";
-import { Layer, Source, useMap } from "react-map-gl";
-import * as turf from "@turf/turf";
 import { useToast } from "@/hooks/use-toast";
-import "mapbox-gl";
 import MapboxDraw from "@mapbox/mapbox-gl-draw";
-import $ from "jquery";
-import path from "path";
-import * as MapboxDrawWaypoint from "mapbox-gl-draw-waypoint";
-
-// Assets
-import settings from "../../../../assets/images/settings.json";
-import reload from "../../../../assets/images/reload.json";
-
-// Utils
-import {
-  SiteChosenContext,
-  SiteDataContext,
-} from "../../../SiteSelection/SiteSelection";
-import {
-  CaseBuildinguseValues,
-  SourceID,
-  viewModeCons,
-} from "../../../../constants";
-import { EditModeData, ViewModeContext } from "../../Details";
-import firebaseAuth from "../../../../services/firebaseAuth";
-import {
-  getDownloadUrl,
-  getMeta,
-  getRef,
-  listChilds,
-  updloadFile,
-  updloadScenario,
-} from "../../../../services/firebaseStorage";
-
-// Components
-import InfoTable from "../../../../components/InfoTable/InfoTable";
-import AnnotationTable from "../../../../components/AnnotationTable/AnnotationTable";
-import EditSideBar from "../../../../components/EditSideBar/EditSideBar";
-import AccordionCustom from "../../../../components/AccordionCustom/AccordionCustom";
-import RadioGroups from "../../../../components/RadioGroups/RadioGroups";
-import SliderCustom from "../../../../components/SliderCustom/SliderCustom";
-import ChartCustom from "../../../../components/ChartCustom/ChartCustom";
-import SpeedDialCustom from "../../../../components/SpeedDialCustom/SpeedDialCustom";
-import LottieIcon from "../../../../components/LottieIcon/LottieIcon";
-import { ImageList, ImageListItem } from "@mui/material";
-import { uploadString } from "firebase/storage";
-import PhotoSlide from "../../../../components/PhotoSlide/PhotoSlide";
+import { useContext, useState } from "react";
+import { useMap } from "react-map-gl";
 import { useParams } from "react-router-dom";
 
 const draw = new MapboxDraw({
@@ -57,67 +13,11 @@ const draw = new MapboxDraw({
     line_string: false,
     point: true,
   },
-  modes: MapboxDrawWaypoint.enable(
-    MapboxDraw.modes,
-    (feature) => feature.properties.risk
-  ),
+  // modes: MapboxDrawWaypoint.enable(
+  //   MapboxDraw.modes,
+  //   (feature) => feature.properties.risk
+  // ),
 });
-
-class EditHistories {
-  done = []; // The version in the past
-  undone = []; // When undo, this will store the previous verison
-
-  // V1 V2 V3 V4 V5
-  // [done]||[undone]
-
-  constructor() {}
-
-  getStorageSize(object) {
-    const objectList = [];
-    const stack = [object];
-    let bytes = 0;
-
-    while (stack.length) {
-      const value = stack.pop();
-
-      switch (typeof value) {
-        case "boolean":
-          bytes += 4;
-          break;
-        case "string":
-          bytes += value.length * 2;
-          break;
-        case "number":
-          bytes += 8;
-          break;
-        case "object":
-          if (!objectList.includes(value)) {
-            objectList.push(value);
-            for (const prop in value) {
-              if (value.hasOwnProperty(prop)) {
-                stack.push(value[prop]);
-              }
-            }
-          }
-          break;
-      }
-    }
-
-    return bytes / 1048576;
-  }
-
-  pushHistory(geojsonData) {
-    // if (!(this.getStorageSize(this.done) <= 2)) this.done.shift();
-    this.done.push(geojsonData);
-    return this.done;
-  }
-
-  undoVer() {
-    return this.done.pop();
-  }
-}
-
-const editHistories = new EditHistories();
 
 const Editor = ({ site, handleChangeChosenBuilding, chartData }) => {
   const params = useParams();
@@ -180,7 +80,7 @@ const Editor = ({ site, handleChangeChosenBuilding, chartData }) => {
         await updloadFile(`${ref}/${img.file.name}`, img.file);
         await uploadString(
           getRef(`${ref}/${img.file.name}.json`),
-          "faljsdflfkafjsdf"
+          "faljsdflfkafjsdf",
         );
       }
     }
@@ -248,7 +148,7 @@ const Editor = ({ site, handleChangeChosenBuilding, chartData }) => {
         let data = JSON.parse(JSON.stringify(buildinguseData[site])),
           temp;
         editHistories.pushHistory(
-          JSON.parse(JSON.stringify(buildinguseData[site]))
+          JSON.parse(JSON.stringify(buildinguseData[site])),
         );
 
         data.features = data.features.filter((polygon) => {
@@ -268,7 +168,7 @@ const Editor = ({ site, handleChangeChosenBuilding, chartData }) => {
         let data = JSON.parse(JSON.stringify(viewpointsData[site])),
           temp;
         editHistories.pushHistory(
-          JSON.parse(JSON.stringify(viewpointsData[site]))
+          JSON.parse(JSON.stringify(viewpointsData[site])),
         );
 
         data.features = data.features.filter((point) => {
@@ -289,11 +189,11 @@ const Editor = ({ site, handleChangeChosenBuilding, chartData }) => {
     function handleTrashPolygon() {
       let data = JSON.parse(JSON.stringify(buildinguseData[site]));
       editHistories.pushHistory(
-        JSON.parse(JSON.stringify(buildinguseData[site]))
+        JSON.parse(JSON.stringify(buildinguseData[site])),
       );
 
       data.features = data.features.filter(
-        (polygon) => polygon.properties.id != polygonTick.id
+        (polygon) => polygon.properties.id != polygonTick.id,
       );
 
       handleChangeChosenBuilding(null);
@@ -375,7 +275,7 @@ const Editor = ({ site, handleChangeChosenBuilding, chartData }) => {
         }
 
         let ref = getRef(
-          `/${params.area}/media/${siteChosen.properties.id}/viewpoints/${scenarioChosen.name}/${feature_id}`
+          `/${params.area}/media/${siteChosen.properties.id}/viewpoints/${scenarioChosen.name}/${feature_id}`,
         );
 
         const items = await listChilds(ref);
@@ -493,7 +393,7 @@ const Editor = ({ site, handleChangeChosenBuilding, chartData }) => {
     button.title = "Undo";
 
     $(
-      ".mapboxgl-control-container .mapboxgl-ctrl-top-right .mapboxgl-ctrl-group.mapboxgl-ctrl"
+      ".mapboxgl-control-container .mapboxgl-ctrl-top-right .mapboxgl-ctrl-group.mapboxgl-ctrl",
     ).append([button]);
 
     return () => {
@@ -606,7 +506,7 @@ const Editor = ({ site, handleChangeChosenBuilding, chartData }) => {
 
               {!(
                 imagesUpload.filter(
-                  (item) => item.id == viewpoint.properties.id
+                  (item) => item.id == viewpoint.properties.id,
                 ).length > 0
               ) && (
                 <form
@@ -643,394 +543,3 @@ const Editor = ({ site, handleChangeChosenBuilding, chartData }) => {
     </EditSideBar>
   );
 };
-
-const Buildinguse = ({ site }) => {
-  const params = useParams();
-
-  const { siteChosen } = useContext(SiteChosenContext);
-  const { buildinguseData, viewpointsData, siteSelectionData } =
-    useContext(SiteDataContext);
-  const { viewMode } = useContext(ViewModeContext);
-  const { scenarioChosen } = useContext(EditModeData);
-
-  const tableMaxWidth = 200,
-    tableMaxHeight = 250;
-
-  const mouseDivRef = useRef();
-  const { map } = useMap();
-
-  const [infoTablePosition, setInfoTablePosition] = useState(null);
-  const [showTable, setShowTable] = useState(false);
-  const [infoTable, setInfoTable] = useState([]);
-  const [buildingIntersection, setBuildingIntersection] = useState(null);
-  const [buildinguseStatistic, setBuildinguseStatistic] = useState(null);
-
-  const [filterBuilding, setFilterBuilding] = useState(null);
-  const [polygonChosen, setPolygonChosen] = useState(null);
-
-  const [gallery, setGallery] = useState(null);
-  const [showGallery, setShowGallery] = useState(false);
-
-  useEffect(() => {
-    function controlInfoTable(e) {
-      setShowTable(true);
-
-      setInfoTable([
-        {
-          title: "Building use",
-          content: e.features[0].properties.Buildsused,
-        },
-      ]);
-
-      const screenX = screen.width,
-        screenY = screen.height;
-
-      let clientX = e.originalEvent.clientX,
-        clientY = e.originalEvent.clientY,
-        positionX = "left",
-        positionY = "top",
-        valueX = 20,
-        valueY = 20;
-
-      if (clientY + tableMaxHeight + 50 > screenY) {
-        positionY = "bottom";
-        valueY = 0;
-      }
-
-      if (clientX + tableMaxWidth + 50 > screenX) {
-        positionX = "right";
-        valueY = 0;
-      }
-
-      if (mouseDivRef.current) {
-        mouseDivRef.current.style.top = clientY + "px";
-        mouseDivRef.current.style.left = clientX + "px";
-      }
-
-      setInfoTablePosition({
-        px: { position: positionX, value: valueX + "px" },
-        py: { position: positionY, value: valueY + "px" },
-      });
-    }
-
-    function reset() {
-      setShowTable(false);
-      setInfoTablePosition(null);
-      map.getMap().doubleClickZoom.enable();
-      map.getCanvas().style.cursor = "grab";
-    }
-
-    function changePointer() {
-      map.getMap().doubleClickZoom.disable();
-      map.getCanvas().style.cursor = "pointer";
-    }
-
-    map.on("mouseenter", "buildinguse_selection", changePointer);
-    map.on("mousemove", "buildinguse_selection", controlInfoTable);
-    map.on("mouseleave", "buildinguse_selection", reset);
-
-    return () => {
-      map.off("mousemove", "buildinguse_selection", controlInfoTable);
-      map.off("mouseleave", "buildinguse_selection", reset);
-      map.off("mouseenter", "buildinguse_selection", changePointer);
-    };
-  }, [map]);
-
-  // Before drawing building, filtering all building outside the selected area boundary
-  useEffect(() => {
-    function handleChosenBuilding(e) {
-      if (e.features[0].properties.id == polygonChosen?.properties.id) {
-        setPolygonChosen(null);
-      } else {
-        const { type, properties, geometry } = e.features[0];
-        setPolygonChosen({
-          type,
-          properties,
-          geometry,
-        });
-      }
-    }
-
-    map.on("dblclick", "buildinguse_selection", handleChosenBuilding);
-
-    if (site) {
-      let intersectBuildingGeos = buildinguseData[site].features.filter(
-        (buildingGeo) => {
-          return turf.booleanIntersects(
-            // turf.polygon(buildingGeo.geometry.coordinates[0]),
-            // turf.polygon(
-            //   siteSelectionData.features[site].geometry.coordinates[0]
-            // )
-            buildingGeo,
-            siteSelectionData.features[site]
-          );
-        }
-      );
-      console.log(intersectBuildingGeos);
-      console.log(buildinguseData[site]);
-      setBuildingIntersection(buildinguseData[site]);
-      // setBuildingIntersection({
-      //   type: "FeatureCollection",
-      //   name: "",
-      //   features: buildinguseData[site].features,
-      // });
-    }
-
-    return () => {
-      map.off("dblclick", "buildinguse_selection", handleChosenBuilding);
-    };
-  }, [site, polygonChosen]);
-
-  async function getViewpointsGallery(viewpoint_id) {
-    setShowGallery(true);
-    console.log(
-      `${params.area}/media/${siteChosen.properties.id}/viewpoints/${scenarioChosen.name}/${viewpoint_id}`,
-      scenarioChosen
-    );
-    let ref = getRef(
-      `${params.area}/media/${siteChosen.properties.id}/viewpoints/${scenarioChosen.name}/${viewpoint_id}`
-    );
-    const items = await listChilds(ref);
-    const gallery = [];
-    for (let item of items) {
-      const url = await getDownloadUrl(item);
-      const meta = await getMeta(item);
-      if (meta.contentType.includes("image")) gallery.push(url);
-    }
-    console.log(gallery, "wwwwww");
-    setGallery(gallery);
-  }
-
-  useEffect(() => {
-    async function handleShowViewpoint(e) {
-      await getViewpointsGallery(e.features[0].id);
-    }
-
-    if (viewMode !== viewModeCons.edit) {
-      map.on("contextmenu", "viewpoints", handleShowViewpoint);
-    } else {
-      map.off("contextmenu", "viewpoints", handleShowViewpoint);
-    }
-
-    return () => {
-      map.off("contextmenu", "viewpoints", handleShowViewpoint);
-    };
-  }, [site, viewMode]);
-
-  useEffect(() => {
-    const dataChart = {
-      typeChart: "pie",
-      title: "Proportaion of buildinguse functions",
-      labels: {},
-      dataset: [{ backgroundColor: [], data: [] }],
-      legend: {
-        labels: {
-          pointStyle: "circle",
-          usePointStyle: true,
-          boxWidth: 8,
-          boxHeight: 8,
-        },
-        opts: {
-          position: "right",
-        },
-      },
-    };
-
-    const temp = [];
-    CaseBuildinguseValues.forEach((buildinguse, id) => {
-      if (id % 2 === 0) {
-        dataChart.labels = { ...dataChart.labels, [buildinguse]: id };
-        temp[id] = 0;
-      } else {
-        dataChart.dataset[0].backgroundColor.push(buildinguse);
-      }
-    });
-
-    if (buildingIntersection) {
-      buildingIntersection.features.forEach((feature) => {
-        if (
-          feature.properties.Buildsused &&
-          temp[dataChart.labels[feature.properties.Buildsused]] >= 0
-        )
-          temp[dataChart.labels[feature.properties.Buildsused]]++;
-      });
-      dataChart.dataset[0].data = [...new Set(temp.filter((t) => t >= 0))];
-
-      dataChart.labels = Object.keys(dataChart.labels);
-
-      setBuildinguseStatistic(dataChart);
-    }
-  }, [site, buildingIntersection]);
-
-  useEffect(() => {
-    setPolygonChosen(null);
-    setFilterBuilding(null);
-  }, [viewMode]);
-
-  console.log(buildingIntersection, "building intersection");
-
-  return (
-    <>
-      {
-        <Source
-          type="geojson"
-          data={buildingIntersection}
-          generateId={true}
-          promoteId="id"
-          id={SourceID.buildinguse}
-        >
-          {/* <Layer
-            id="grid"
-            type="fill"
-            paint={{
-              // "fill-outline-color": "black",
-              // "fill-outline-color-transition": { duration: 300 },
-              "fill-color": "transparent",
-            }}
-            filter={
-              filterBuilding
-                ? ["==", ["get", "Buildsused"], filterBuilding]
-                : ["!=", ["get", "Buildsused"], null]
-            }
-          /> */}
-
-          <Layer
-            // beforeId={"grid"}
-            id="buildinguse_selection"
-            type="fill-extrusion"
-            paint={{
-              "fill-extrusion-color": [
-                "match",
-                ["coalesce", ["get", "Buildsused"], "null"],
-                ...CaseBuildinguseValues,
-                // Other Values
-                "rgba(255, 196, 54, 0.3)",
-              ],
-              "fill-extrusion-height": [
-                "case",
-                [">=", ["to-number", ["get", "height"]], 1],
-                ["to-number", ["get", "height"]],
-                -1,
-              ],
-            }}
-            // filter={
-            //   filterBuilding
-            //     ? ["==", ["get", "Buildsused"], filterBuilding]
-            //     : ["!=", ["get", "Buildsused"], null]
-            // }
-          />
-
-          {polygonChosen && (
-            <>
-              <Source
-                type="geojson"
-                data={viewpointsData[site]}
-                generateId={true}
-                promoteId="id"
-                id={SourceID.viewpoints}
-              >
-                {/* Show Viewpoints */}
-                <Layer
-                  id="viewpoints"
-                  type="circle"
-                  paint={{
-                    "circle-color": "#FBB03B",
-                    "circle-stroke-color": "white",
-                    "circle-stroke-width": 2,
-                  }}
-                  filter={[
-                    "==",
-                    ["get", "id_build"],
-                    polygonChosen.properties.id,
-                  ]}
-                />
-              </Source>
-              <Source type="geojson" data={polygonChosen}>
-                {/* Show Decoration For Chosen Polygon */}
-                <Layer
-                  type="fill"
-                  beforeId="viewpoints"
-                  paint={{
-                    "fill-color": "black",
-                    "fill-opacity": 0.3,
-                  }}
-                  filter={
-                    filterBuilding
-                      ? ["==", ["get", "Buildsused"], filterBuilding]
-                      : ["!=", ["get", "Buildsused"], null]
-                  }
-                />
-                <Layer
-                  type="line"
-                  paint={{
-                    "line-color": "#2A7D92",
-                    "line-width": 2,
-                  }}
-                  filter={
-                    filterBuilding
-                      ? ["==", ["get", "Buildsused"], filterBuilding]
-                      : ["!=", ["get", "Buildsused"], null]
-                  }
-                />
-              </Source>
-            </>
-          )}
-        </Source>
-      }
-
-      {buildinguseStatistic && viewMode !== viewModeCons.edit && (
-        <div className="fixed bottom-0 left-8">
-          <ChartCustom chartData={buildinguseStatistic} />
-        </div>
-      )}
-
-      <div className="fixed" ref={mouseDivRef}>
-        {showTable && (
-          <InfoTable
-            infoList={infoTable}
-            cx={infoTablePosition.px}
-            cy={infoTablePosition.py}
-            maxWidth={tableMaxWidth}
-            maxHeight={tableMaxHeight}
-          />
-        )}
-      </div>
-
-      <div
-        className="fixed bottom-14"
-        style={{
-          left: viewMode !== viewModeCons.edit ? "unset" : "24px",
-          right: viewMode !== viewModeCons.edit ? "24px" : "unset",
-        }}
-      >
-        <AnnotationTable
-          items={CaseBuildinguseValues}
-          filter={filterBuilding}
-          setFilter={setFilterBuilding}
-        />
-      </div>
-
-      {viewMode === viewModeCons.edit && (
-        <Editor
-          site={site}
-          handleChangeChosenBuilding={setPolygonChosen}
-          chartData={buildinguseStatistic}
-        />
-      )}
-
-      {showGallery && gallery && (
-        <PhotoSlide
-          gallery={gallery}
-          onCloseHandler={() => {
-            setGallery(null);
-            setShowGallery(false);
-          }}
-        />
-      )}
-
-      {/* {viewMode !== viewModeCons.edit && <ChartCustom chartData={} />} */}
-    </>
-  );
-};
-
-export default Buildinguse;

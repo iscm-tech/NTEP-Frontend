@@ -5,11 +5,11 @@ import "./Project.css";
 import DocumentViewer from "../../../components/DocumentViewer/DocumentViewer";
 
 // Services, Utils
-import {
-  getDownloadUrl,
-  getRef,
-  listChilds,
-} from "../../../services/firebaseStorage";
+// import {
+//   getDownloadUrl,
+//   getRef,
+//   listChilds,
+// } from "../../../services/firebaseStorage";
 import logo from "../../../assets/images/logo.svg";
 import { EditModeData } from "../Details";
 import notfound from "../../../assets/images/not found.png";
@@ -23,21 +23,21 @@ const Project = ({ projectName, setShowProjectMode, siteIndex }) => {
   async function loadingSlide() {
     console.log(scenarioChosen);
 
-    try {
-      const projectRef = getRef(
-        `nha_trang/media/site${Number(siteIndex) + 1}/project/${String(
-          scenarioChosen
-        ).toLowerCase()}`
-      );
+    // try {
+    //   const projectRef = getRef(
+    //     `nha_trang/media/site${Number(siteIndex) + 1}/project/${String(
+    //       scenarioChosen
+    //     ).toLowerCase()}`
+    //   );
 
-      const slidesRef = await listChilds(projectRef);
-      const url = await getDownloadUrl(slidesRef[0]);
-      console.log(url);
-      setSlides(url);
-    } catch (err) {
-      console.log(err, "Project error");
-      setNotFoundMessage(true);
-    }
+    //   const slidesRef = await listChilds(projectRef);
+    //   const url = await getDownloadUrl(slidesRef[0]);
+    //   console.log(url);
+    //   setSlides(url);
+    // } catch (err) {
+    //   console.log(err, "Project error");
+    //   setNotFoundMessage(true);
+    // }
   }
 
   useEffect(() => {

@@ -17,12 +17,20 @@ export type ActivitiesType = z.TypeOf<typeof ActivityPointSchema>;
 
 export const ActivitiesPointCollectionSchema =
   FeatureCollectionSchema(ActivityPointSchema);
-export type ActivitiesPointCollectionType = z.ZodType<
+export type ActivitiesPointCollectionType = z.infer<
   typeof ActivitiesPointCollectionSchema
 >;
 
+export const GetActivitiesListResSchema = z.object({
+  data: ActivitiesPointCollectionSchema,
+  message: z.string(),
+});
+export type GetActivitiesListResType = z.TypeOf<
+  typeof GetActivitiesListResSchema
+>;
+
 export const CreateActivityPointBodySchema = FeatureSchema(
-  PointGeometry
+  PointGeometry,
 ).extend({
   properties: z.object({
     activity: z.string(),
@@ -35,7 +43,7 @@ export type CreateActivityPointBodyType = z.TypeOf<
 >;
 
 export const CreateActivityCollectionBodySchema = FeatureCollectionSchema(
-  CreateActivityPointBodySchema
+  CreateActivityPointBodySchema,
 );
 export type CreateActivityCollectionBodyType = z.TypeOf<
   typeof CreateActivityCollectionBodySchema

@@ -1,8 +1,9 @@
-import { useEffect, useState } from "react";
+import { FormEvent, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { useToast } from "@/hooks/use-toast";
+import { toast, useToast } from "@/hooks/use-toast";
 
 import "./style.css";
+import AuthenticateServices from "@/services/common/auth.services";
 
 const LogIn = () => {
   const navigator = useNavigate();
@@ -13,32 +14,42 @@ const LogIn = () => {
 
   async function handleLogin(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const loginForm = new FormData(e.target as HTMLFormElement);
-    let email = loginForm.get("email"),
-      password = loginForm.get("password");
+    const loginForm = new FormData(e.currentTarget);
+    let email = loginForm.get("email")?.toString(),
+      password = loginForm.get("password")?.toString();
+
+    if (!(email && password)) {
+      setIsError(true);
+      return;
+    }
 
     setIsLoading(true);
 
-    
+    const service = new AuthenticateServices(email, password);
 
-    // await firebaseAuth
-    //   .signInWithAccount(email, password)
-    //   .then((userCredential) => {
-    //     toast({
-    //       title: `Hello, ${
-    //         userCredential.user.displayName || userCredential.user.email
-    //       }`,
-    //       description: "Login success!",
-    //     });
-    //     navigator("/district_3");
-    //   })
-    //   .catch((err) => {
-    //     const errorCode = err.code;
-    //     const errMes = err.message;
-    //     setIsError(true);
-    //     console.log(errorCode, errMes);
-    //   })
-    //   .finally(() => setIsLoading(false));
+    try {
+      const { data: responseData } = await service.signIn();
+
+      localStorage.setItem(
+        "authentication",
+        JSON.stringify({
+          account: responseData.data.account,
+          expiresAt: responseData.data.expiresAt,
+          token: responseData.data.token,
+        }),
+      );
+
+      toast({
+        title: `Hello, ${responseData.data.account.displayName}`,
+        description: "Login success!",
+      });
+      navigator("/nha_trang");
+    } catch (error) {
+      console.log(error, "eror");
+      setIsError(true);
+    }
+
+    setIsLoading(false);
   }
 
   return (
@@ -62,7 +73,6 @@ const LogIn = () => {
           >
             <input
               className="text-base outline-none mr-1 flex-1 p-1 inline-block"
-              type="email"
               required
               id="email"
               name="email"
@@ -112,16 +122,22 @@ const SignUp = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [isError, setIsError] = useState(false);
 
+  const navigator = useNavigate();
   const { toast } = useToast();
 
-  async function handleSignup(e) {
+  async function handleSignup(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
 
-    const signupForm = new FormData(e.target);
-    let email = signupForm.get("email"),
-      password = signupForm.get("password"),
-      confirmPassword = signupForm.get("confirm_password"),
-      displayName = signupForm.get("displayName");
+    const signupForm = new FormData(e.currentTarget);
+    let email = signupForm.get("email")?.toString(),
+      password = signupForm.get("password")?.toString(),
+      confirmPassword = signupForm.get("confirm_password")?.toString(),
+      displayName = signupForm.get("displayName")?.toString();
+
+    if (!(email && displayName && password && confirmPassword)) {
+      setIsError(true);
+      return;
+    }
 
     if (confirmPassword != password) {
       toast({ title: "Confirm Password is incorrect", variant: "destructive" });
@@ -130,22 +146,36 @@ const SignUp = () => {
 
     setIsLoading(true);
 
-    await firebaseAuth
-      .signUpWithAccount(email, password, displayName)
-      .then(() => {
-        toast({
-          title: "Registration Success!",
-        });
-        navigator("/nha_trang");
-      })
-      .catch((err) => {
-        const errorCode = err.code;
-        const errMes = err.message;
-        setIsError(true);
-        console.log(errorCode, errMes);
-        toast({ title: errMes, variant: "destructive" });
-      })
-      .finally(() => setIsLoading(false));
+    try {
+      const service = new AuthenticateServices(email, password);
+
+      const { data: responseData } = await service.register(
+        confirmPassword,
+        displayName,
+      );
+
+      localStorage.setItem(
+        "authentication",
+        JSON.stringify({
+          account: responseData.data.account,
+          expiresAt: responseData.data.expiresAt,
+          token: responseData.data.token,
+        }),
+      );
+
+      toast({
+        title: `Hello, ${responseData.data.account.displayName}`,
+        description: "Login success!",
+      });
+      navigator("/nha_trang");
+    } catch (error) {
+      console.log(error, "eror");
+      // const errorCode = err.code;
+      // const errMes = err.message;
+      setIsError(true);
+    }
+
+    setIsLoading(false);
   }
 
   return (
@@ -160,7 +190,7 @@ const SignUp = () => {
             htmlFor="email"
             className="block text-base mb-1 transition-colors"
           >
-            Username
+            Email
           </label>
           <div
             className={`border-b-2 ${
@@ -175,7 +205,7 @@ const SignUp = () => {
               name="email"
               autoComplete="email"
             />
-            <i className="fa-solid fa-user"></i>
+            <i className="fa-solid fa-envelope"></i>
           </div>
         </div>
         <div className="control-group">
@@ -197,6 +227,7 @@ const SignUp = () => {
               name="displayName"
               id="displayName"
             />
+            <i className="fa-solid fa-user"></i>
           </div>
         </div>
         <div className="control-group">
@@ -243,12 +274,12 @@ const SignUp = () => {
           </div>
         </div>
 
-        {/* {isError && (
+        {isError && (
           <p className="text-sm italic text-red-600">
             <i className="fa-solid fa-circle-exclamation mr-1"></i> Incorrect
             username or password.
           </p>
-        )} */}
+        )}
         <button className="w-full bg-black text-white text-base py-2 rounded-lg">
           Sign Up
         </button>
@@ -262,8 +293,15 @@ const Auth = () => {
   const navigator = useNavigate();
 
   useEffect(() => {
-    if (firebaseAuth.auth.currentUser) {
-      navigator(-1);
+    const authenSaved = JSON.parse(
+      localStorage.getItem("authentication") ?? "{}",
+    );
+
+    if (authenSaved?.token) {
+      toast({
+        title: `Hello, ${authenSaved.account.displayName}`,
+      });
+      navigator("/nha_trang");
     }
   });
 

@@ -1,81 +1,13 @@
-import { useCallback, useContext, useEffect, useRef, useState } from "react";
-import { Layer, Source, useMap } from "react-map-gl";
-import { useToast } from "../../../../hooks/use-toast";
-
-// Assets
-import "react-photo-view/dist/react-photo-view.css";
-import "./style.css";
-import locate from "../../../../assets/images/locate.png";
-import chartdata from "../../../../assets/data/chartdata";
-import {
-  ChartColumnBigIcon,
-  ChartPieIcon,
-  ChevronsUpDownIcon,
-  CirclePlusIcon,
-  MessageCircleWarningIcon,
-} from "lucide-react";
-
-// Data
-import { SourceID, viewModeCons } from "../../../../constants";
-import {
-  SiteChosenContext,
-  SiteDataContext,
-} from "../../../SiteSelection/SiteSelection";
-import { EditModeData, ViewModeContext } from "../../Details";
-
-// Services
-import {
-  getDownloadUrl,
-  getRef,
-  listChilds,
-} from "../../../../services/firebaseStorage";
-import { uploadString } from "firebase/storage";
-
-import EditSideBar from "../../../../components/EditSideBar/EditSideBar";
-import ChartCustom from "../../../../components/ChartCustom/ChartCustom";
-import PhotoSlide from "../../../../components/PhotoSlide/PhotoSlide";
-import {
-  Tabs,
-  TabsContent,
-  TabsList,
-  TabsTrigger,
-} from "../../../../components/ui/tabs";
-import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from "../../../../components/ui/collapsible";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuLabel,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "../../../../components/ui/dropdown-menu";
-import { Input } from "../../../../components/ui/input";
-import { Separator } from "../../../../components/ui/separator";
-import {
-  Alert,
-  AlertDescription,
-  AlertTitle,
-} from "../../../../components/ui/alert";
-
-import AccordionCustom from "../../../../components/AccordionCustom/AccordionCustom";
+import { Alert } from "@/components/ui/alert";
+import { SiteChosenContext } from "@/pages/SiteSelection/SiteSelection";
+import { MessageCircleWarningIcon } from "lucide-react";
+import React, { useContext, useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
+import { EditModeData } from "../../Details";
+import { useToast } from "@/hooks/use-toast";
+import EditSideBar from "@/components/EditSideBar/EditSideBar";
 
-const chartConfig = {
-  pie: "pie",
-  bar: "bar",
-  likert: "likert",
-  axis: {
-    x: "x",
-    y: "y",
-  },
-};
-
-const Editor = ({ site }) => {
+export default function Editor() {
   const params = useParams();
 
   const { siteChosen } = useContext(SiteChosenContext);
@@ -83,310 +15,310 @@ const Editor = ({ site }) => {
 
   const { toast } = useToast();
 
-  const [chartData, setChartData] = useState([
-    {
-      id: 0,
-      typeChart: chartConfig.pie,
-      opts: { indexAxis: chartConfig.axis.x },
-      title: "",
-      labels: [""],
-      dataset: [{ backgroundColor: ["#F6D776"], data: [0] }],
-    },
-  ]);
+  // const [chartData, setChartData] = useState([
+  //   {
+  //     id: 0,
+  //     typeChart: chartConfig.pie,
+  //     opts: { indexAxis: chartConfig.axis.x },
+  //     title: "",
+  //     labels: [""],
+  //     dataset: [{ backgroundColor: ["#F6D776"], data: [0] }],
+  //   },
+  // ]);
   const [currentInput, setCurrentInput] = useState([0, 0]);
   const [isLoading, setIsLoading] = useState(false);
 
-  function handleChangeChartType(val, id) {
-    if (val === chartConfig.bar) {
-      setChartData((prev) => {
-        const temp = {
-          id,
-          typeChart: chartConfig.bar,
-          opts: {
-            indexAxis: chartConfig.axis.x,
-          },
-          title: "",
-          labels: [""],
-          dataset: [{ backgroundColor: "#F6D776", data: [0], label: "" }],
-        };
+  // function handleChangeChartType(val, id) {
+  //   if (val === chartConfig.bar) {
+  //     setChartData((prev) => {
+  //       const temp = {
+  //         id,
+  //         typeChart: chartConfig.bar,
+  //         opts: {
+  //           indexAxis: chartConfig.axis.x,
+  //         },
+  //         title: "",
+  //         labels: [""],
+  //         dataset: [{ backgroundColor: "#F6D776", data: [0], label: "" }],
+  //       };
 
-        const list = JSON.parse(JSON.stringify(prev));
-        const filter = list.filter((chart) => chart.id != id);
+  //       const list = JSON.parse(JSON.stringify(prev));
+  //       const filter = list.filter((chart) => chart.id != id);
 
-        filter.splice(id, 0, temp);
+  //       filter.splice(id, 0, temp);
 
-        return filter;
-      });
-    } else if (val === chartConfig.likert) {
-      setChartData((prev) => {
-        const temp = {
-          id,
-          typeChart: chartConfig.likert,
-          opts: {
-            indexAxis: chartConfig.axis.y,
-            scales: {
-              x: {
-                stacked: true,
-              },
-              y: {
-                stacked: true,
-              },
-            },
-          },
-          title: "",
-          labels: [""],
-          dataset: [
-            {
-              label: "1",
-              backgroundColor: "#C32314",
-              data: [0],
-            },
-            {
-              label: "2",
-              backgroundColor: "#E6AAA0",
-              data: [0],
-            },
-            {
-              label: "3",
-              backgroundColor: "#E1E1E1",
-              data: [0],
-            },
-            {
-              label: "4",
-              backgroundColor: "#78AFE6",
-              data: [0],
-            },
-            {
-              label: "5",
-              backgroundColor: "#236EC3",
-              data: [0],
-            },
-          ],
-        };
+  //       return filter;
+  //     });
+  //   } else if (val === chartConfig.likert) {
+  //     setChartData((prev) => {
+  //       const temp = {
+  //         id,
+  //         typeChart: chartConfig.likert,
+  //         opts: {
+  //           indexAxis: chartConfig.axis.y,
+  //           scales: {
+  //             x: {
+  //               stacked: true,
+  //             },
+  //             y: {
+  //               stacked: true,
+  //             },
+  //           },
+  //         },
+  //         title: "",
+  //         labels: [""],
+  //         dataset: [
+  //           {
+  //             label: "1",
+  //             backgroundColor: "#C32314",
+  //             data: [0],
+  //           },
+  //           {
+  //             label: "2",
+  //             backgroundColor: "#E6AAA0",
+  //             data: [0],
+  //           },
+  //           {
+  //             label: "3",
+  //             backgroundColor: "#E1E1E1",
+  //             data: [0],
+  //           },
+  //           {
+  //             label: "4",
+  //             backgroundColor: "#78AFE6",
+  //             data: [0],
+  //           },
+  //           {
+  //             label: "5",
+  //             backgroundColor: "#236EC3",
+  //             data: [0],
+  //           },
+  //         ],
+  //       };
 
-        const list = JSON.parse(JSON.stringify(prev));
-        const filter = list.filter((chart) => chart.id != id);
+  //       const list = JSON.parse(JSON.stringify(prev));
+  //       const filter = list.filter((chart) => chart.id != id);
 
-        filter.splice(id, 0, temp);
+  //       filter.splice(id, 0, temp);
 
-        return filter;
-      });
-    } else if (val === chartConfig.pie) {
-      setChartData((prev) => {
-        const temp = {
-          id,
-          typeChart: chartConfig.pie,
-          opts: { indexAxis: chartConfig.axis.x },
-          title: "",
-          labels: [""],
-          dataset: [{ backgroundColor: ["#F6D776"], data: [0] }],
-        };
+  //       return filter;
+  //     });
+  //   } else if (val === chartConfig.pie) {
+  //     setChartData((prev) => {
+  //       const temp = {
+  //         id,
+  //         typeChart: chartConfig.pie,
+  //         opts: { indexAxis: chartConfig.axis.x },
+  //         title: "",
+  //         labels: [""],
+  //         dataset: [{ backgroundColor: ["#F6D776"], data: [0] }],
+  //       };
 
-        const list = JSON.parse(JSON.stringify(prev));
-        const filter = list.filter((chart) => chart.id != id);
+  //       const list = JSON.parse(JSON.stringify(prev));
+  //       const filter = list.filter((chart) => chart.id != id);
 
-        filter.splice(id, 0, temp);
+  //       filter.splice(id, 0, temp);
 
-        return filter;
-      });
-    }
-  }
+  //       return filter;
+  //     });
+  //   }
+  // }
 
-  function handleChangeChartAxis(val, id) {
-    setChartData((prev) => {
-      let temp = null;
+  // function handleChangeChartAxis(val, id) {
+  //   setChartData((prev) => {
+  //     let temp = null;
 
-      const list = JSON.parse(JSON.stringify(prev));
+  //     const list = JSON.parse(JSON.stringify(prev));
 
-      const filter = list.filter((chart) => {
-        if (chart.id == id) temp = chart;
+  //     const filter = list.filter((chart) => {
+  //       if (chart.id == id) temp = chart;
 
-        return chart.id != id;
-      });
+  //       return chart.id != id;
+  //     });
 
-      temp.opts.indexAxis = val;
+  //     temp.opts.indexAxis = val;
 
-      filter.splice(id, 0, temp);
+  //     filter.splice(id, 0, temp);
 
-      return filter;
-    });
-  }
+  //     return filter;
+  //   });
+  // }
 
-  function handleAddChartField(e, id) {
-    e.preventDefault();
+  // function handleAddChartField(e, id) {
+  //   e.preventDefault();
 
-    if (
-      chartConfig.pie == chartData[id].typeChart &&
-      chartData[id].labels.length >= 4
-    ) {
-      toast({
-        title: "You have reached the maximum number of labels!",
-        variant: "destructive",
-      });
-      return;
-    }
+  //   if (
+  //     chartConfig.pie == chartData[id].typeChart &&
+  //     chartData[id].labels.length >= 4
+  //   ) {
+  //     toast({
+  //       title: "You have reached the maximum number of labels!",
+  //       variant: "destructive",
+  //     });
+  //     return;
+  //   }
 
-    if (chartData[id].typeChart == chartConfig.pie) {
-      setChartData((prev) => {
-        let temp = null;
+  //   if (chartData[id].typeChart == chartConfig.pie) {
+  //     setChartData((prev) => {
+  //       let temp = null;
 
-        const list = JSON.parse(JSON.stringify(prev));
+  //       const list = JSON.parse(JSON.stringify(prev));
 
-        const filter = list.filter((chart) => {
-          if (chart.id == id) temp = chart;
+  //       const filter = list.filter((chart) => {
+  //         if (chart.id == id) temp = chart;
 
-          return chart.id != id;
-        });
+  //         return chart.id != id;
+  //       });
 
-        temp.labels.push("");
-        // console.log(temp.dataset[0].backgroundColor);
-        temp.dataset[0].backgroundColor.push(
-          "#000000".replace(/0/g, function () {
-            return (~~(Math.random() * 16)).toString(16);
-          })
-        );
-        temp.dataset[0].data.push(0);
+  //       temp.labels.push("");
+  //       // console.log(temp.dataset[0].backgroundColor);
+  //       temp.dataset[0].backgroundColor.push(
+  //         "#000000".replace(/0/g, function () {
+  //           return (~~(Math.random() * 16)).toString(16);
+  //         }),
+  //       );
+  //       temp.dataset[0].data.push(0);
 
-        filter.splice(id, 0, temp);
+  //       filter.splice(id, 0, temp);
 
-        return filter;
-      });
-    } else if (chartData[id].typeChart == chartConfig.bar) {
-      setChartData((prev) => {
-        let temp = null;
+  //       return filter;
+  //     });
+  //   } else if (chartData[id].typeChart == chartConfig.bar) {
+  //     setChartData((prev) => {
+  //       let temp = null;
 
-        const list = JSON.parse(JSON.stringify(prev));
+  //       const list = JSON.parse(JSON.stringify(prev));
 
-        const filter = list.filter((chart) => {
-          if (chart.id == id) temp = chart;
+  //       const filter = list.filter((chart) => {
+  //         if (chart.id == id) temp = chart;
 
-          return chart.id != id;
-        });
+  //         return chart.id != id;
+  //       });
 
-        temp.labels.push("");
+  //       temp.labels.push("");
 
-        temp.dataset.forEach((sub) => {
-          sub.data.push(0);
-        });
+  //       temp.dataset.forEach((sub) => {
+  //         sub.data.push(0);
+  //       });
 
-        filter.splice(id, 0, temp);
+  //       filter.splice(id, 0, temp);
 
-        return filter;
-      });
-    } else if (chartData[id].typeChart == chartConfig.likert) {
-      setChartData((prev) => {
-        let temp = null;
+  //       return filter;
+  //     });
+  //   } else if (chartData[id].typeChart == chartConfig.likert) {
+  //     setChartData((prev) => {
+  //       let temp = null;
 
-        const list = JSON.parse(JSON.stringify(prev));
+  //       const list = JSON.parse(JSON.stringify(prev));
 
-        const filter = list.filter((chart) => {
-          if (chart.id == id) temp = chart;
+  //       const filter = list.filter((chart) => {
+  //         if (chart.id == id) temp = chart;
 
-          return chart.id != id;
-        });
+  //         return chart.id != id;
+  //       });
 
-        temp.labels.push("");
+  //       temp.labels.push("");
 
-        temp.dataset.forEach((sub) => {
-          sub.data.push(0);
-        });
+  //       temp.dataset.forEach((sub) => {
+  //         sub.data.push(0);
+  //       });
 
-        filter.splice(id, 0, temp);
+  //       filter.splice(id, 0, temp);
 
-        return filter;
-      });
-    }
-  }
+  //       return filter;
+  //     });
+  //   }
+  // }
 
-  function handleAddChartSubField(e, id) {
-    e.preventDefault();
-    setChartData((prev) => {
-      if (chartData[id].dataset.length >= 4) {
-        toast({
-          title: "You have reached the maximum number of labels!",
-          variant: "destructive",
-        });
+  // function handleAddChartSubField(e, id) {
+  //   e.preventDefault();
+  //   setChartData((prev) => {
+  //     if (chartData[id].dataset.length >= 4) {
+  //       toast({
+  //         title: "You have reached the maximum number of labels!",
+  //         variant: "destructive",
+  //       });
 
-        return prev;
-      }
+  //       return prev;
+  //     }
 
-      let temp = null;
+  //     let temp = null;
 
-      const list = JSON.parse(JSON.stringify(prev));
+  //     const list = JSON.parse(JSON.stringify(prev));
 
-      const filter = list.filter((chart) => {
-        if (chart.id == id) temp = chart;
+  //     const filter = list.filter((chart) => {
+  //       if (chart.id == id) temp = chart;
 
-        return chart.id != id;
-      });
+  //       return chart.id != id;
+  //     });
 
-      temp.dataset.push({
-        categoryPercentage: 1,
-        barPercentage: 0.8,
-        backgroundColor: "#000000".replace(/0/g, function () {
-          return (~~(Math.random() * 16)).toString(16);
-        }),
-        data: Array(temp.labels.length).fill(0),
-        label: "",
-      });
+  //     temp.dataset.push({
+  //       categoryPercentage: 1,
+  //       barPercentage: 0.8,
+  //       backgroundColor: "#000000".replace(/0/g, function () {
+  //         return (~~(Math.random() * 16)).toString(16);
+  //       }),
+  //       data: Array(temp.labels.length).fill(0),
+  //       label: "",
+  //     });
 
-      filter.splice(id, 0, temp);
+  //     filter.splice(id, 0, temp);
 
-      return filter;
-    });
-  }
+  //     return filter;
+  //   });
+  // }
 
-  function handleAddChart() {
-    setChartData((prev) => [
-      ...prev,
-      {
-        id: chartData.length,
-        typeChart: chartConfig.pie,
-        opts: { indexAxis: chartConfig.axis.x },
-        title: "",
-        labels: [""],
-        dataset: [{ backgroundColor: ["#F6D776"], data: [0] }],
-      },
-    ]);
-  }
+  // function handleAddChart() {
+  //   setChartData((prev) => [
+  //     ...prev,
+  //     {
+  //       id: chartData.length,
+  //       typeChart: chartConfig.pie,
+  //       opts: { indexAxis: chartConfig.axis.x },
+  //       title: "",
+  //       labels: [""],
+  //       dataset: [{ backgroundColor: ["#F6D776"], data: [0] }],
+  //     },
+  //   ]);
+  // }
 
-  async function handleSaveChart(e) {
-    e.preventDefault();
-    setIsLoading(true);
+  // async function handleSaveChart(e) {
+  //   e.preventDefault();
+  //   setIsLoading(true);
 
-    let ref = getRef(
-      `/${params.area}/charts_data/${siteChosen.properties.id}/${scenarioChosen.name}/chart.json`
-    );
+  //   let ref = getRef(
+  //     `/${params.area}/charts_data/${siteChosen.properties.id}/${scenarioChosen.name}/chart.json`,
+  //   );
 
-    chartData.forEach(
-      (chart) =>
-        chart.typeChart === chartConfig.likert &&
-        (chart.typeChart = chartConfig.bar)
-    );
+  //   chartData.forEach(
+  //     (chart) =>
+  //       chart.typeChart === chartConfig.likert &&
+  //       (chart.typeChart = chartConfig.bar),
+  //   );
 
-    await uploadString(ref, JSON.stringify(chartData));
+  //   await uploadString(ref, JSON.stringify(chartData));
 
-    toast({ title: "Save Chart Success!" });
-    setIsLoading(false);
-  }
+  //   toast({ title: "Save Chart Success!" });
+  //   setIsLoading(false);
+  // }
 
-  useEffect(() => {
-    async function loadChart() {
-      let ref = getRef(
-        `${params.area}/charts_data/${siteChosen.properties.id}/${scenarioChosen.name}/chart.json`
-      );
-      const url = await getDownloadUrl(ref);
-      const res = await fetch(url);
-      const data = await res.json();
+  // useEffect(() => {
+  //   async function loadChart() {
+  //     let ref = getRef(
+  //       `${params.area}/charts_data/${siteChosen.properties.id}/${scenarioChosen.name}/chart.json`,
+  //     );
+  //     const url = await getDownloadUrl(ref);
+  //     const res = await fetch(url);
+  //     const data = await res.json();
 
-      setChartData(data);
-    }
+  //     setChartData(data);
+  //   }
 
-    loadChart();
-  }, [site, scenarioChosen]);
+  //   loadChart();
+  // }, [site, scenarioChosen]);
 
   return (
-    <EditSideBar site={site}>
+    <EditSideBar site={siteChosen}>
       <AccordionCustom summary="Charts" className="edit-sidebar__accordion">
         {chartData?.length > 0 &&
           chartData.map((chart, index) => {
@@ -559,7 +491,7 @@ const Editor = ({ site }) => {
                                       let temp = null;
 
                                       const list = JSON.parse(
-                                        JSON.stringify(prev)
+                                        JSON.stringify(prev),
                                       );
 
                                       const filter = list.filter((chart) => {
@@ -585,7 +517,7 @@ const Editor = ({ site }) => {
                                       let temp = null;
 
                                       const list = JSON.parse(
-                                        JSON.stringify(prev)
+                                        JSON.stringify(prev),
                                       );
 
                                       const filter = list.filter((chart) => {
@@ -614,7 +546,7 @@ const Editor = ({ site }) => {
                                     let temp = null;
 
                                     const list = JSON.parse(
-                                      JSON.stringify(prev)
+                                      JSON.stringify(prev),
                                     );
 
                                     const filter = list.filter((chart) => {
@@ -655,7 +587,7 @@ const Editor = ({ site }) => {
                                       let temp = null;
 
                                       const list = JSON.parse(
-                                        JSON.stringify(prev)
+                                        JSON.stringify(prev),
                                       );
 
                                       const filter = list.filter((chart) => {
@@ -697,7 +629,7 @@ const Editor = ({ site }) => {
                                             let temp = null;
 
                                             const list = JSON.parse(
-                                              JSON.stringify(prev)
+                                              JSON.stringify(prev),
                                             );
 
                                             const filter = list.filter(
@@ -706,7 +638,7 @@ const Editor = ({ site }) => {
                                                   temp = chart;
 
                                                 return chart.id != index;
-                                              }
+                                              },
                                             );
 
                                             temp.dataset[id].label =
@@ -728,7 +660,7 @@ const Editor = ({ site }) => {
                                             let temp = null;
 
                                             const list = JSON.parse(
-                                              JSON.stringify(prev)
+                                              JSON.stringify(prev),
                                             );
 
                                             const filter = list.filter(
@@ -737,7 +669,7 @@ const Editor = ({ site }) => {
                                                   temp = chart;
 
                                                 return chart.id != index;
-                                              }
+                                              },
                                             );
 
                                             temp.dataset[id].backgroundColor =
@@ -760,7 +692,7 @@ const Editor = ({ site }) => {
                                           let temp = null;
 
                                           const list = JSON.parse(
-                                            JSON.stringify(prev)
+                                            JSON.stringify(prev),
                                           );
 
                                           const filter = list.filter(
@@ -769,7 +701,7 @@ const Editor = ({ site }) => {
                                                 temp = chart;
 
                                               return chart.id != index;
-                                            }
+                                            },
                                           );
 
                                           temp.dataset[id].data[label_index] =
@@ -817,7 +749,7 @@ const Editor = ({ site }) => {
                                       let temp = null;
 
                                       const list = JSON.parse(
-                                        JSON.stringify(prev)
+                                        JSON.stringify(prev),
                                       );
 
                                       const filter = list.filter((chart) => {
@@ -861,7 +793,7 @@ const Editor = ({ site }) => {
                                           let temp = null;
 
                                           const list = JSON.parse(
-                                            JSON.stringify(prev)
+                                            JSON.stringify(prev),
                                           );
 
                                           const filter = list.filter(
@@ -870,7 +802,7 @@ const Editor = ({ site }) => {
                                                 temp = chart;
 
                                               return chart.id != index;
-                                            }
+                                            },
                                           );
 
                                           temp.dataset[sub_index].data[
@@ -946,170 +878,4 @@ const Editor = ({ site }) => {
       {isLoading && <loading />}
     </EditSideBar>
   );
-};
-
-const Interview = ({ site }) => {
-  const params = useParams();
-
-  const { interviewPointData } = useContext(SiteDataContext);
-  const { siteChosen } = useContext(SiteChosenContext);
-  const { viewMode } = useContext(ViewModeContext);
-  const { scenarioChosen } = useContext(EditModeData);
-
-  const { map } = useMap();
-
-  const [imageGallery, setImageGallery] = useState(null);
-  const [show, setShow] = useState(false);
-  const [chartData, setChartData] = useState(null);
-
-  const savedHandleInterviewClickFunction = useRef();
-
-  // useRef to save the last version so we can easily remove the last function
-  const showInterviewGallery = useCallback(
-    async (e) => {
-      setShow(true);
-      const siteID = siteChosen.properties.id;
-      let id = e.features[0].properties.id;
-      let galleryRef = getRef(
-        `/${params.area}/media/${siteID}/interview/${id}`
-      );
-      let imgsRef = await listChilds(galleryRef);
-      let gallery = [];
-      for (let ref of imgsRef) {
-        let url = await getDownloadUrl(ref);
-        gallery.push(url);
-      }
-      setImageGallery(gallery);
-    },
-    [siteChosen]
-  );
-
-  useEffect(() => {
-    // Use to remove the last function (on the previous render which had old value)
-    if (savedHandleInterviewClickFunction.current)
-      map.off(
-        "click",
-        "interview_point",
-        savedHandleInterviewClickFunction.current
-      );
-
-    savedHandleInterviewClickFunction.current = showInterviewGallery;
-    map.on("click", "interview_point", showInterviewGallery);
-  }, [siteChosen]);
-
-  useEffect(() => {
-    async function loadChart() {
-      console.log(siteChosen, params.area);
-      let ref = getRef(
-        `${params.area}/charts_data/${siteChosen.properties.id}/${scenarioChosen.name}/chart.json`
-      );
-      const url = await getDownloadUrl(ref);
-      const res = await fetch(url);
-      const data = await res.json();
-
-      setChartData(data);
-    }
-
-    if (typeof scenarioChosen !== "string") {
-      loadChart();
-    } else {
-      setChartData(chartdata);
-    }
-  }, [scenarioChosen]);
-
-  // Loading image icon for location and set event listeners for click point
-  useEffect(() => {
-    map.loadImage(locate, (err, image) => {
-      if (err) throw err;
-
-      if (!map.hasImage("locate")) {
-        map.addImage("locate", image);
-      }
-    });
-
-    map.on("mouseover", "interview_point", () => {
-      map.getCanvas().style.cursor = "pointer";
-    });
-
-    map.on("mouseleave", "interview_point", () => {
-      map.getCanvas().style.cursor = "grab";
-    });
-  }, []);
-
-  return (
-    <>
-      <Source
-        type="geojson"
-        data={interviewPointData[site]}
-        id={SourceID.interview}
-      >
-        <Layer
-          id="interview_point"
-          type="symbol"
-          layout={{
-            "icon-image": "locate",
-            "icon-size": 0.06,
-          }}
-          paint={{
-            "icon-color": "black",
-          }}
-        />
-      </Source>
-
-      {show && (
-        <PhotoSlide
-          gallery={imageGallery}
-          onCloseHandler={() => {
-            setImageGallery(null);
-            setShow(false);
-          }}
-          isLoading={show}
-          setIsLoading={setShow}
-        />
-      )}
-
-      {!imageGallery && show && <loading />}
-
-      {viewMode !== viewModeCons.edit && chartData && (
-        <div className="w-[500px] h-[350px] fixed bottom-5 left-8">
-          <Tabs defaultValue="chart1" className="w-full">
-            <TabsList className="w-fit">
-              {Array(chartData.length)
-                .fill(0)
-                .map((_, index) => (
-                  <TabsTrigger
-                    value={`chart${index + 1}`}
-                    className="w-fit"
-                    key={index}
-                  >
-                    {index + 1}
-                  </TabsTrigger>
-                ))}
-            </TabsList>
-            {chartData.map((chart, index) => (
-              <TabsContent
-                className="w-[400px] h-[300px]"
-                value={`chart${index + 1}`}
-                key={index}
-              >
-                <ChartCustom
-                  chartData={
-                    chart.typeChart === chartConfig.likert
-                      ? { ...chart, typeChart: "bar" }
-                      : chart
-                  }
-                  width={450}
-                  height={300}
-                />
-              </TabsContent>
-            ))}
-          </Tabs>
-        </div>
-      )}
-
-      {viewMode === viewModeCons.edit && <Editor site={site} />}
-    </>
-  );
-};
-
-export default Interview;
+}

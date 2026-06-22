@@ -1,117 +1,125 @@
 import { useCallback, useContext, useEffect, useRef, useState } from "react";
 import { Layer, Source, useMap } from "react-map-gl";
 import * as turf from "@turf/turf";
-import { toast, useToast } from "../../../../hooks/use-toast";
 import "mapbox-gl";
-import MapboxDraw from "@mapbox/mapbox-gl-draw";
-import $ from "jquery";
-import firebaseAuth from "../../../../services/firebase/firebaseAuth";
-import path from "path";
 
 // Assets
-import settings from "../../../../assets/images/settings.json";
-import reload from "../../../../assets/images/reload.json";
+
 import "./style.css";
 
 // Data
-import {
-  SiteChosenContext,
-  SiteDataContext,
-} from "../../../SiteSelection/SiteSelection";
+import { SiteChosenContext } from "../../../SiteSelection/SiteSelection";
 import {
   CaseLanduseValues,
   SourceID,
+  viewModeArr,
   viewModeCons,
 } from "../../../../constants/index";
 import { EditModeData, ViewModeContext } from "../../Details";
 
 // Services
-// import {
-//   getDownloadUrl,
-//   getMeta,
-//   getRef,
-//   listChilds,
-//   updloadFile,
-//   updloadScenario,
-// } from "../../../../services/firebaseStorage";
-import { uploadString } from "firebase/storage";
 
 // Components
 import InfoTable from "../../../../components/InfoTable/InfoTable";
 import AnnotationTable from "../../../../components/AnnotationTable/AnnotationTable";
-import EditSideBar from "../../../../components/EditSideBar/EditSideBar";
-import AccordionCustom from "../../../../components/AccordionCustom/AccordionCustom";
-import RadioGroups from "../../../../components/RadioGroups/RadioGroups";
 import ChartCustom from "../../../../components/ChartCustom/ChartCustom";
-import { ImageList, ImageListItem } from "@mui/material";
-import LottieIcon from "../../../../components/LottieIcon/LottieIcon";
-import SpeedDialCustom from "../../../../components/SpeedDialCustom/SpeedDialCustom";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogOverlay,
-  DialogTitle,
-} from "../../../../components/ui/dialog";
-import {
-  Carousel,
-  CarouselContent,
-  CarouselItem,
-  CarouselNext,
-  CarouselPrevious,
-} from "../../../../components/ui/carousel";
-import { Image } from "antd";
-import { Textarea } from "../../../../components/ui/textarea";
-import {
-  Alert,
-  AlertDescription,
-  AlertTitle,
-} from "../../../../components/ui/alert";
-import { Skeleton } from "antd";
-import { MessageCircleWarningIcon } from "lucide-react";
+import Editor from "./Editor";
 
+import { MapMouseEvent } from "mapbox-gl";
+import { useQuery } from "@tanstack/react-query";
+import landuseServices from "@/services/data/layers/landuse.services";
+import { useToast } from "@/hooks/use-toast";
 
+type chartDataType = {
+  typeChart: string;
+  title: string;
+  labels: string[];
+  datasets: [{ backgroundColor: string[]; data: number[] }];
+  legend: {
+    labels: {
+      pointStyle: "circle";
+      usePointStyle: boolean;
+      boxWidth: number;
+      boxHeight: number;
+    };
+    opts: {
+      position: string;
+    };
+  };
+};
 
-const Landuse = ({ site }) => {
-  const { landuseData } = useContext(SiteDataContext);
+const Landuse = () => {
+  const { siteChosen } = useContext(SiteChosenContext);
   const { viewMode } = useContext(ViewModeContext);
   const { scenarioChosen } = useContext(EditModeData);
-  const { siteChosen } = useContext(SiteChosenContext);
 
   const tableMaxWidth = 300,
     tableMaxHeight = 350;
 
-  const mouseDivRef = useRef();
+  const mouseDivRef = useRef<HTMLDivElement>(null);
   const { map } = useMap();
+  const { toast } = useToast();
 
-  const [infoTablePosition, setInfoTablePosition] = useState(null);
+  const [infoTablePosition, setInfoTablePosition] = useState<{
+    px: { position: string; value: string };
+    py: { position: string; value: string };
+  } | null>(null);
   const [showTable, setShowTable] = useState(false);
-  const [infoTable, setInfoTable] = useState([]);
-  const [landuseStatistic, setLanduseStatistic] = useState(null);
-
+  const [infoTable, setInfoTable] = useState<
+    { title: string; content: string }[]
+  >([]);
+  const [landuseStatistic, setLanduseStatistic] =
+    useState<chartDataType | null>(null);
   const [filterLand, setFilterLand] = useState(null);
-  const [polygonChosen, setPolygonChosen] = useState(null);
 
-  const [gallery, setGallery] = useState(null);
-  const [showGallery, setShowGallery] = useState(false);
+  const landuseData = useQuery({
+    queryKey: ["landuseData", scenarioChosen?.id ?? ""],
+    queryFn: async () => {
+      if (!scenarioChosen?.id) {
+        throw {
+          message: "Invalid scenario",
+        };
+      }
+
+      const { data, message } = (
+        await landuseServices.getAllLanduse(scenarioChosen.id)
+      ).data;
+
+      toast({
+        title: message,
+        duration: 1500,
+      });
+
+      return data;
+    },
+    enabled: !!(scenarioChosen && scenarioChosen.id > 0),
+    refetchOnMount: false,
+  });
 
   useEffect(() => {
+    if (!map) return;
+
     // Handling show info tag when hover on layer (land polygon)
-    function controlInfoTable(e) {
+    function controlInfoTable(e: MapMouseEvent) {
+      const hoveredFeature = e.features?.length ? e.features[0] : null;
+
       setShowTable(true);
-
-      // let hoveredPolygonId = e.features[0].id;
-
-      let polygon =
-        e.features[0].geometry.type === "Polygon"
-          ? turf.polygon(e.features[0].geometry.coordinates)
-          : turf.multiPolygon(e.features[0].geometry.coordinates);
-
       setInfoTable([
-        { title: "Landuse", content: e.features[0].properties.Landuse },
+        {
+          title: "Landuse",
+          content:
+            hoveredFeature && hoveredFeature.properties?.function
+              ? hoveredFeature.properties.function
+              : "unknown",
+        },
         {
           title: "Area",
-          content: <div>{turf.round(turf.area(polygon), 5)} m&sup2;</div>,
+          content: (
+            <div>
+              {hoveredFeature ? turf.round(turf.area(hoveredFeature), 5) : "--"}
+              m&sup2;
+            </div>
+          ),
         },
       ]);
 
@@ -164,11 +172,11 @@ const Landuse = ({ site }) => {
 
   // Handle Chart
   useEffect(() => {
-    const dataChart = {
+    const dataChart: chartDataType = {
       typeChart: "pie",
       title: "Proportaion of landuse functions",
-      labels: {},
-      dataset: [{ backgroundColor: [], data: [] }],
+      labels: [],
+      datasets: [{ backgroundColor: [], data: [] }],
       legend: {
         labels: {
           pointStyle: "circle",
@@ -182,89 +190,45 @@ const Landuse = ({ site }) => {
       },
     };
 
-    const temp = [],
-      labels_index = [];
-    CaseLanduseValues.forEach((item, id) => {
-      if (id % 2 === 0) {
-        dataChart.labels = { ...dataChart.labels, [item]: labels_index.length };
-        temp[labels_index.length] = 0;
-        labels_index.push(item);
-      } else {
-        dataChart.dataset[0].backgroundColor.push(item);
-      }
-    });
+    const labelColorMap: Record<string, string> = {};
 
-    if (landuseData[site]) {
-      landuseData[site].features.forEach((feature) => {
-        if (
-          feature.properties.Landuse &&
-          temp[dataChart.labels[feature.properties.Landuse]] >= 0
-        )
-          temp[dataChart.labels[feature.properties.Landuse]]++;
+    for (let i = 0; i < CaseLanduseValues.length; i += 2) {
+      const label = CaseLanduseValues[i],
+        color = CaseLanduseValues[i + 1];
+
+      labelColorMap[label] = color;
+    }
+
+    const countMap: Record<string, number> = {};
+
+    if (landuseData.data) {
+      landuseData.data.features.forEach((feature) => {
+        const functionName = feature.properties?.function as string | undefined;
+
+        if (!functionName) return;
+        if (labelColorMap[functionName]) {
+          countMap[functionName] = (countMap[functionName] ?? 0) + 1;
+        }
       });
 
-      dataChart.dataset[0].data = temp;
-      dataChart.labels = Object.keys(dataChart.labels);
+      const labels = Object.keys(countMap);
+      const values = labels.map((label) => countMap[label]);
+      const colors = labels.map((label) => labelColorMap[label]);
+
+      dataChart.labels = labels;
+      dataChart.datasets[0].backgroundColor = colors;
+      dataChart.datasets[0].data = values;
 
       setLanduseStatistic(dataChart);
     }
-  }, [site, landuseData[site]]);
-
-  async function getDesignImagesGallery(landuse_id) {
-    setShowGallery(true);
-    let ref = getRef(
-      `nha_trang/media/${siteChosen.properties.id}/design_images/${scenarioChosen.name}/landuse/${landuse_id}`
-    );
-
-    const items = await listChilds(ref);
-    const gallery = [];
-    for (let item of items) {
-      const url = await getDownloadUrl(item);
-      const meta = await getMeta(item);
-      if (meta.contentType.includes("image"))
-        gallery.push({ name: item.name, url });
-      else {
-        const res = await fetch(url);
-        const data = await res.text();
-        const basename = path.basename(item.name, ".json");
-
-        for (const img of gallery)
-          if (img.name == basename) {
-            img.text = data;
-            break;
-          }
-      }
-    }
-    if (gallery.length > 0) {
-      setGallery(gallery);
-    } else {
-      setShowGallery(false);
-      toast({ title: "This area hasn't had any images yet" });
-    }
-  }
-
-  useEffect(() => {
-    async function handleShowGallery(e) {
-      await getDesignImagesGallery(e.features[0].id);
-    }
-
-    if (viewMode !== viewModeCons.edit) {
-      map.on("dblclick", "landuse_selection", handleShowGallery);
-    } else {
-      map.off("dblclick", "landuse_selection", handleShowGallery);
-    }
-
-    return () => {
-      map.off("dblclick", "landuse_selection", handleShowGallery);
-    };
-  }, [site, viewMode, scenarioChosen]);
+  }, [landuseData.data]);
 
   return (
     <>
-      {site && (
+      {landuseData.data && (
         <Source
           type="geojson"
-          data={landuseData[site]}
+          data={landuseData.data}
           id="landuse"
           generateId={true}
           promoteId="id"
@@ -277,7 +241,7 @@ const Landuse = ({ site }) => {
               // color the polygon based on Landuse value
               "fill-color": [
                 "match",
-                ["get", "Landuse"],
+                ["get", "function"],
                 ...CaseLanduseValues,
                 // Other Values
                 "rgba(255, 196, 54, 0.3)",
@@ -292,46 +256,25 @@ const Landuse = ({ site }) => {
             // filter the polygon based on Landuse value
             filter={
               filterLand
-                ? ["==", ["get", "Landuse"], filterLand]
-                : ["!=", ["get", "Landuse"], null]
+                ? ["==", "function", filterLand]
+                : ["!=", "function", ""]
             }
           />
         </Source>
       )}
 
-      {landuseStatistic && viewMode !== viewModeCons.edit && (
+      {landuseStatistic && viewMode !== viewModeArr[viewModeCons.edit] && (
         <div className="fixed bottom-0 left-8">
           <ChartCustom chartData={landuseStatistic} />
         </div>
       )}
 
-      {/* Draw Border For Chosen Polygon */}
-      {polygonChosen && viewMode === viewModeCons.edit && (
-        <Source type="geojson" data={polygonChosen}>
-          <Layer
-            type="fill"
-            paint={{
-              "fill-color": "black",
-              "fill-opacity": 0.3,
-            }}
-            // filter the polygon based on Landuse value
-            filter={
-              filterLand
-                ? ["==", ["get", "Landuse"], filterLand]
-                : ["!=", ["get", "Landuse"], null]
-            }
-          />
-        </Source>
-      )}
-
       <div className="fixed" ref={mouseDivRef}>
-        {showTable && (
+        {infoTablePosition && (
           <InfoTable
             infoList={infoTable}
             cx={infoTablePosition.px}
             cy={infoTablePosition.py}
-            maxWidth={tableMaxWidth}
-            maxHeight={tableMaxHeight}
           />
         )}
       </div>
@@ -339,8 +282,8 @@ const Landuse = ({ site }) => {
       <div
         className="fixed bottom-14"
         style={{
-          left: viewMode !== viewModeCons.edit ? "unset" : "24px",
-          right: viewMode !== viewModeCons.edit ? "24px" : "unset",
+          left: viewMode !== viewModeArr[viewModeCons.edit] ? "unset" : "24px",
+          right: viewMode !== viewModeArr[viewModeCons.edit] ? "24px" : "unset",
         }}
       >
         <AnnotationTable
@@ -350,64 +293,13 @@ const Landuse = ({ site }) => {
         />
       </div>
 
-      {viewMode === viewModeCons.edit && (
+      {/* {viewMode === viewModeArr[viewModeCons.edit] && (
         <Editor
-          site={site}
-          handleChangeChosenLanduse={setPolygonChosen}
-          chartData={landuseStatistic}
-        />
-      )}
-
-      {/* {showGallery && (
-        <PhotoSlide
-          gallery={gallery}
-          onCloseHandler={() => {
-            setGallery(null);
-            setShowGallery(false);
-          }}
-          isLoading={showGallery}
-          setIsLoading={setShowGallery}
+        // site={site}
+        // handleChangeChosenLanduse={setPolygonChosen}
+        // chartData={landuseStatistic}
         />
       )} */}
-
-      <Dialog open={showGallery} onOpenChange={setShowGallery}>
-        <DialogOverlay className="z-[999]" />
-        <DialogContent className="w-[90vw] h-[80vh] !max-w-none z-[9999]">
-          <DialogTitle className="h-fit"></DialogTitle>
-          <DialogDescription></DialogDescription>
-          <Carousel className="w-[87vw] h-[70vh]">
-            <CarouselContent className="h-full">
-              {gallery &&
-                gallery.map((item) => (
-                  <CarouselItem key={item.name}>
-                    <div className="p-1 w-[87vw] h-[70vh]">
-                      <div
-                        className="h-[70vh] w-[87vw] flex gap-8"
-                        key={item.name}
-                      >
-                        <figure className="flex-1 h-full">
-                          <Image
-                            width="100%"
-                            height="100%"
-                            preview={false}
-                            src={item.url}
-                            maskClassName="z-[999999]"
-                            rootClassName="z-[999999]"
-                          />
-                        </figure>
-                        {item.text && (
-                          <span className="text-black flex-1">{item.text}</span>
-                        )}
-                      </div>
-                    </div>
-                  </CarouselItem>
-                ))}
-            </CarouselContent>
-            <CarouselPrevious />
-            <CarouselNext />
-          </Carousel>
-        </DialogContent>
-      </Dialog>
     </>
   );
 };

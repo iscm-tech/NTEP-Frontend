@@ -40,12 +40,12 @@ ChartJS.register(
   Title,
   Tooltip,
   Legend,
-  ChartDataLabels
+  ChartDataLabels,
 );
 
 ChartJS.defaults.color = "#fff";
 ChartJS.defaults.font.family = "Open Sauce One";
-ChartJS.defaults.font.weight = "700";
+ChartJS.defaults.font.weight = 700;
 ChartJS.defaults.scale.grid.display = false;
 
 const ChartCustom = ({ chartData, width = 300, height = 300 }) => {
@@ -89,7 +89,7 @@ const ChartCustom = ({ chartData, width = 300, height = 300 }) => {
               const dataPoints = context.chart.data.datasets[0].data;
               const totalValue = dataPoints.reduce(
                 (total, dataPoint) => total + dataPoint,
-                0
+                0,
               );
               const percentageVal = ((value / totalValue) * 100).toFixed(1);
               const display = percentageVal > 0 ? `${percentageVal}%` : null;
@@ -104,7 +104,7 @@ const ChartCustom = ({ chartData, width = 300, height = 300 }) => {
       plugins={[ChartDataLabels]}
       data={{
         labels: chartData.labels,
-        datasets: chartData.dataset,
+        datasets: chartData.datasets,
       }}
     />
   );
